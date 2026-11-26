@@ -71,12 +71,15 @@ metadata:
   labels:
     {{- include "educonecta.labels" $ | nindent 4 }}
 spec:
-  type: ClusterIP
+  type: {{ .service.type }}
   selector:
     app: auth
   ports:
     - port: {{ .port }}
       targetPort: {{ .port }}
+      {{- if and (eq .service.type "NodePort") .service.nodePort }}
+      nodePort: {{ .service.nodePort }}
+      {{- end }}
 {{- if .autoscaling.enabled }}
 ---
 # Ajusta o número de pods do Auth à carga de CPU (precisa do metrics-server).

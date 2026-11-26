@@ -1,14 +1,17 @@
 # Endereço fixo do Auth dentro do cluster: http://auth:8000
 # (é o endereço que o Gateway usa por defeito).
+# NodePort 30081: também acessível de fora do cluster no Minikube, sem passar
+# pelo Gateway (e sem o limite de tentativas de login). Só para desenvolvimento.
 apiVersion: v1
 kind: Service
 metadata:
   name: auth
   namespace: educonecta
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: auth
   ports:
     - port: 8000
       targetPort: 8000
+      nodePort: 30081

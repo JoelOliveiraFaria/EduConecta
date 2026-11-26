@@ -1,13 +1,16 @@
 # Endereço interno mongodb:27017 — o mesmo host que o MONGO_URI já usa.
+# NodePort 30017: também acessível de fora do cluster no Minikube (por exemplo,
+# com o MongoDB Compass). Só para desenvolvimento.
 apiVersion: v1
 kind: Service
 metadata:
   name: mongodb
   namespace: educonecta
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: mongodb
   ports:
     - port: 27017
       targetPort: 27017
+      nodePort: 30017

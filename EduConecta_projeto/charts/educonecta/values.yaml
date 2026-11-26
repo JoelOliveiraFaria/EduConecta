@@ -11,6 +11,11 @@ auth:
   tag: "0.1.0"
   replicas: 2            # ignorado quando o autoscaling está ativo
   port: 8000
+  service:
+    # NodePort: acessível de fora do cluster no Minikube, sem passar pelo Gateway.
+    # Fora do desenvolvimento, usar ClusterIP (só o Gateway chega ao Auth).
+    type: NodePort
+    nodePort: 30081
   database: auth_db
   resources:
     requests: { cpu: 100m, memory: 128Mi }
@@ -45,6 +50,10 @@ mongodb:
   # local: o chart cria um MongoDB no cluster com os dados num PVC.
   mode: atlas
   image: mongo:7
+  service:
+    # NodePort: acessível de fora do cluster no Minikube (ex.: MongoDB Compass).
+    type: NodePort
+    nodePort: 30017
   storage: 1Gi
   storageClass: ""       # vazio = StorageClass por defeito (no Minikube: standard)
   resources:
