@@ -26,7 +26,8 @@ spec:
       labels:
         app: gateway
       annotations:
-        checksum/config: {{ printf "%s%s" (toJson .) $.Values.secrets.jwtSecretKey | sha256sum }}
+        # Reinicia os pods só quando muda o ConfigMap ou o JWT.
+        checksum/config: {{ printf "%v|%s|%s" $.Values.auth.port .corsOrigins $.Values.secrets.jwtSecretKey | sha256sum }}
     spec:
       securityContext:
         runAsNonRoot: true

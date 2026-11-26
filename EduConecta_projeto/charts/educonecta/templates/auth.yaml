@@ -27,8 +27,9 @@ spec:
       labels:
         app: auth
       annotations:
-        # Reinicia os pods quando a configuração ou os segredos mudam.
-        checksum/config: {{ printf "%s%s" (toJson .) (include "educonecta.mongoUri" $) | sha256sum }}
+        # Reinicia os pods só quando muda o que eles leem (ConfigMap e Secret).
+        # Mudar réplicas ou o HPA não reinicia nada.
+        checksum/config: {{ printf "%s|%s|%s" .database (include "educonecta.mongoUri" $) $.Values.secrets.jwtSecretKey | sha256sum }}
     spec:
       securityContext:
         runAsNonRoot: true
