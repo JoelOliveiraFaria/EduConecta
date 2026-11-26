@@ -1,0 +1,77 @@
+{{- with .Values.gateway }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+data:
+  UPSTREAM_AUTH: {{ printf "http://auth:%v" $.Values.auth.port | quote }}
+  CORS_ORIGINS: {{ .corsOrigins | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    app: gateway
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+      annotations:
+        checksum/config: {{ printf "%s%s" (toJson .) $.Values.secrets.jwtSecretKey | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: gateway
+          image: {{ include "educonecta.image" (dict "root" $ "svc" .) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .port }}
+          envFrom:
+            - configMapRef:
+                name: gateway-config
+          env:
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: educonecta-secrets, key: JWT_SECRET_KEY }
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          livenessProbe:
+            httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: {{ .probes.readiness }}, port: {{ .port }} }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+# Única entrada vinda de fora do cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  type: {{ .service.type }}
+  selector:
+    app: gateway
+  ports:
+    - port: {{ .port }}
+      targetPort: {{ .port }}
+      {{- if and (eq .service.type "NodePort") .service.nodePort }}
+      nodePort: {{ .service.nodePort }}
+      {{- end }}
+{{- end }}

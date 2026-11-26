@@ -1,0 +1,103 @@
+{{- with .Values.auth }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+data:
+  MONGO_AUTH_DATABASE: {{ .database | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  labels:
+    app: auth
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  {{- if not .autoscaling.enabled }}
+  replicas: {{ .replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+      annotations:
+        # Reinicia os pods quando a configuração ou os segredos mudam.
+        checksum/config: {{ printf "%s%s" (toJson .) (include "educonecta.mongoUri" $) | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: auth
+          image: {{ include "educonecta.image" (dict "root" $ "svc" .) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .port }}
+          envFrom:
+            - configMapRef:
+                name: auth-config
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef: { name: educonecta-secrets, key: MONGO_URI }
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: educonecta-secrets, key: JWT_SECRET_KEY }
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          livenessProbe:
+            httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: {{ .probes.readiness }}, port: {{ .port }} }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app: auth
+  ports:
+    - port: {{ .port }}
+      targetPort: {{ .port }}
+{{- if .autoscaling.enabled }}
+---
+# Ajusta o número de pods do Auth à carga de CPU (precisa do metrics-server).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: auth
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: auth
+  minReplicas: {{ .autoscaling.minReplicas }}
+  maxReplicas: {{ .autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+{{- end }}

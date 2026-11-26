@@ -1,0 +1,58 @@
+# Valores por defeito do chart EduConecta.
+# Os segredos NÃO ficam aqui: vêm de values-secrets.yaml (fora do Git) ou de --set.
+
+image:
+  # Conta do Docker Hub de onde o cluster descarrega as imagens.
+  registry: fabioalexandrera
+  pullPolicy: Always
+
+auth:
+  image: educonecta-auth
+  tag: "0.1.0"
+  replicas: 2            # ignorado quando o autoscaling está ativo
+  port: 8000
+  database: auth_db
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  probes:
+    liveness: /health
+    readiness: /ready
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+gateway:
+  image: educonecta-gateway
+  tag: "0.1.0"
+  replicas: 1            # o limite de pedidos vive em memória: uma réplica
+  port: 8080
+  service:
+    type: NodePort
+    nodePort: 30080
+  corsOrigins: ""
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  probes:
+    liveness: /health
+    readiness: /health
+
+mongodb:
+  # atlas: o Auth usa o MongoDB Atlas (secrets.mongoAtlasUri).
+  # local: o chart cria um MongoDB no cluster com os dados num PVC.
+  mode: atlas
+  image: mongo:7
+  storage: 1Gi
+  storageClass: ""       # vazio = StorageClass por defeito (no Minikube: standard)
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+secrets:
+  jwtSecretKey: ""       # obrigatório, pelo menos 32 caracteres
+  mongoAtlasUri: ""      # obrigatório em mode=atlas
+  mongoRootUsername: ""  # obrigatório em mode=local
+  mongoRootPassword: ""  # obrigatório em mode=local

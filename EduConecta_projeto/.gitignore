@@ -17,3 +17,6 @@ atlas-credentials.env
 /.env.smtp
 .env.assiduidade
 compose.yaml.before-assiduidade
+
+# Segredos do Helm (gerados a partir do .env)
+values-secrets.yaml

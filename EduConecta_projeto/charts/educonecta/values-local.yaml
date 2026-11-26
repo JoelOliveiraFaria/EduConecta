@@ -1,0 +1,6 @@
+# Ambiente sem Atlas (por exemplo, na rede da universidade, que bloqueia a porta 27017):
+# o chart cria um MongoDB no cluster com os dados num PVC.
+#   helm upgrade --install educonecta ./charts/educonecta -n educonecta --create-namespace \
+#     -f charts/educonecta/values-local.yaml -f charts/educonecta/values-secrets.yaml
+mongodb:
+  mode: local
