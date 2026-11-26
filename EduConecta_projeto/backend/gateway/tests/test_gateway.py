@@ -16,6 +16,41 @@ async def test_health(client, servicos):
     assert servicos.pedidos == []
 
 
+async def test_health_live_nao_chama_servicos(client, servicos):
+    resposta = await client.get("/health/live")
+
+    assert resposta.status_code == 200
+    assert (await resposta.get_json()) == {"status": "ok", "service": "gateway"}
+    assert servicos.pedidos == []
+
+
+async def test_health_ready_depende_so_do_auth(client, servicos):
+    servicos.erros["diario"] = httpx.ConnectError("em baixo")
+
+    resposta = await client.get("/health/ready")
+
+    assert resposta.status_code == 200
+    assert (await resposta.get_json())["status"] == "ready"
+    assert [(p.url.host, p.url.path) for p in servicos.pedidos] == [("auth", "/health/ready")]
+
+
+async def test_health_ready_quando_auth_nao_esta_pronto(client, servicos):
+    servicos.respostas["auth"] = (503, {}, b'{"status":"not_ready"}')
+
+    resposta = await client.get("/health/ready")
+
+    assert resposta.status_code == 503
+    assert (await resposta.get_json())["status"] == "not_ready"
+
+
+async def test_health_ready_quando_auth_inacessivel(client, servicos):
+    servicos.erros["auth"] = httpx.ConnectError("em baixo")
+
+    resposta = await client.get("/health/ready")
+
+    assert resposta.status_code == 503
+
+
 async def test_ready_quando_todos_os_servicos_estao_prontos(client, servicos):
     resposta = await client.get("/api/ready")
 

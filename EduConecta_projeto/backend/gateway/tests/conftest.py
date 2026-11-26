@@ -94,6 +94,7 @@ async def servicos(app):
     app.config["LIMITE_LOGIN_POR_MINUTO"] = 1000
     app.config["LIMITE_API_POR_MINUTO"] = 1000
     app.config["CORS_ORIGINS"] = frozenset()
+    app.config["SERVICOS_ATIVOS"] = SERVICOS
     app.config["TRUST_FORWARDED_HEADERS"] = False
     app.extensions["limitador"] = LimitadorJanelaFixa()
     app.extensions["monitor_saude"] = MonitorSaude(SERVICOS)

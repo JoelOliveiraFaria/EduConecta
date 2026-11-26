@@ -30,6 +30,35 @@ async def test_ready_quando_bd_falha(client, monkeypatch):
     assert resposta.status_code == 503
 
 
+async def test_health_live_nao_depende_da_bd(client, monkeypatch):
+    from pymongo.errors import PyMongoError
+
+    monkeypatch.setattr(
+        modelo_utilizador, "contar_colecoes", AsyncMock(side_effect=PyMongoError())
+    )
+    resposta = await client.get("/health/live")
+    assert resposta.status_code == 200
+    assert (await resposta.get_json())["status"] == "ok"
+
+
+async def test_health_ready_quando_bd_ok(client, monkeypatch):
+    monkeypatch.setattr(modelo_utilizador, "contar_colecoes", AsyncMock(return_value=[]))
+    resposta = await client.get("/health/ready")
+    assert resposta.status_code == 200
+    assert (await resposta.get_json())["status"] == "ready"
+
+
+async def test_health_ready_quando_bd_falha(client, monkeypatch):
+    from pymongo.errors import PyMongoError
+
+    monkeypatch.setattr(
+        modelo_utilizador, "contar_colecoes", AsyncMock(side_effect=PyMongoError())
+    )
+    resposta = await client.get("/health/ready")
+    assert resposta.status_code == 503
+    assert (await resposta.get_json())["status"] == "not_ready"
+
+
 async def test_registo_esta_bloqueado(client):
     resposta = await client.post(
         "/registo",

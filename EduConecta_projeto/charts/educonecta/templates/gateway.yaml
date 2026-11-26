@@ -8,6 +8,8 @@ metadata:
 data:
   UPSTREAM_AUTH: {{ printf "http://auth:%v" $.Values.auth.port | quote }}
   CORS_ORIGINS: {{ .corsOrigins | quote }}
+  # Serviços que o Gateway encaminha; os outros respondem 404.
+  ENABLED_SERVICES: {{ .enabledServices | quote }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -27,7 +29,7 @@ spec:
         app: gateway
       annotations:
         # Reinicia os pods só quando muda o ConfigMap ou o JWT.
-        checksum/config: {{ printf "%v|%s|%s" $.Values.auth.port .corsOrigins $.Values.secrets.jwtSecretKey | sha256sum }}
+        checksum/config: {{ printf "%v|%s|%s|%s" $.Values.auth.port .corsOrigins .enabledServices $.Values.secrets.jwtSecretKey | sha256sum }}
     spec:
       securityContext:
         runAsNonRoot: true

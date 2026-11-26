@@ -51,7 +51,7 @@ async def encaminhar(caminho):
         return erro("not_found", "Recurso não encontrado.", 404)
 
     rota = corresponder(request.path)
-    if rota is None:
+    if rota is None or rota.servico not in current_app.config["SERVICOS_ATIVOS"]:
         return erro("not_found", "Recurso não encontrado.", 404)
     g.rota = rota
 

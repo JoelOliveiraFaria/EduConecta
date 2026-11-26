@@ -35,6 +35,24 @@ jwt_secret = os.environ["JWT_SECRET_KEY"]
 if len(jwt_secret) < 32:
     raise RuntimeError("A chave JWT deve ter pelo menos 32 caracteres.")
 
+def _servicos_ativos():
+    """Serviços que este gateway encaminha, por ENABLED_SERVICES (lista separada por vírgulas).
+
+    Por defeito, todos (Docker Compose). No Kubernetes o chart define `auth`: as rotas dos
+    restantes serviços respondem 404 e deixam de contar para a readiness.
+    """
+    texto = os.environ.get("ENABLED_SERVICES", "").strip()
+    if not texto:
+        return SERVICOS
+    pedidos = tuple(nome.strip() for nome in texto.split(",") if nome.strip())
+    desconhecidos = [nome for nome in pedidos if nome not in SERVICOS]
+    if desconhecidos or not pedidos:
+        raise RuntimeError(f"ENABLED_SERVICES inválido: {', '.join(desconhecidos) or texto}.")
+    return tuple(nome for nome in SERVICOS if nome in pedidos)
+
+
+servicos_ativos = _servicos_ativos()
+
 app = Quart(__name__)
 app.json.ensure_ascii = False
 # Teto global; o limite de cada rota é aplicado depois, em proxy_controller.
@@ -42,6 +60,7 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CORPO_GLOBAL + 1024 * 1024
 
 app.config.update(
     JWT_SECRET_KEY=jwt_secret,
+    SERVICOS_ATIVOS=servicos_ativos,
     UPSTREAMS={
         servico: os.environ.get(f"UPSTREAM_{servico.upper()}", f"http://{servico}:8000")
         for servico in SERVICOS
@@ -59,7 +78,7 @@ app.config.update(
 )
 
 app.extensions["limitador"] = LimitadorJanelaFixa()
-app.extensions["monitor_saude"] = MonitorSaude(SERVICOS)
+app.extensions["monitor_saude"] = MonitorSaude(servicos_ativos)
 
 app.register_blueprint(gateway_bp)
 app.register_blueprint(proxy_bp)

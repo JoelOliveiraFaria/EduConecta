@@ -8,7 +8,6 @@ import asyncio
 import httpx
 from quart import Blueprint, Response, current_app, jsonify
 
-from rotas import SERVICOS
 from utils.cliente import obter_cliente
 from utils.respostas import erro
 
@@ -49,11 +48,34 @@ _DOCS_HTML = """<!doctype html>
 """
 
 
+@bp.get("/health/live")
 @bp.get("/health")
 @bp.get("/api/health")
 async def health():
     """Liveness: o processo do gateway está de pé. Não depende dos serviços."""
     return jsonify({"status": "ok", "service": "gateway"}), 200
+
+
+@bp.get("/health/ready")
+async def health_ready():
+    """Readiness (probe do Kubernetes): o gateway só precisa do Auth.
+
+    O Auth responde 200 em /health/ready apenas se a sua base de dados estiver acessível.
+    """
+    cliente = obter_cliente(current_app)
+    base = current_app.config["UPSTREAMS"]["auth"]
+
+    try:
+        resposta = await cliente.get(f"{base}/health/ready", timeout=3.0)
+        pronto = resposta.is_success
+    except httpx.HTTPError:
+        pronto = False
+
+    return jsonify({
+        "status": "ready" if pronto else "not_ready",
+        "service": "gateway",
+        "auth": "ready" if pronto else "unavailable",
+    }), 200 if pronto else 503
 
 
 @bp.get("/api/ready")
@@ -69,7 +91,8 @@ async def ready():
         except httpx.HTTPError:
             return servico, False
 
-    resultados = dict(await asyncio.gather(*(verificar(servico) for servico in SERVICOS)))
+    ativos = current_app.config["SERVICOS_ATIVOS"]
+    resultados = dict(await asyncio.gather(*(verificar(servico) for servico in ativos)))
     estados = {servico: "ready" if pronto else "unavailable" for servico, pronto in resultados.items()}
     tudo_pronto = all(resultados.values())
 
@@ -81,7 +104,10 @@ async def ready():
 
 @bp.get("/api/docs")
 async def indice_docs():
-    ligacoes = "".join(f'<li><a href="/api/docs/{servico}">{servico}</a></li>' for servico in SERVICOS)
+    ligacoes = "".join(
+        f'<li><a href="/api/docs/{servico}">{servico}</a></li>'
+        for servico in current_app.config["SERVICOS_ATIVOS"]
+    )
     html = (
         '<!doctype html><html><head><meta charset="utf-8"><title>EduConecta — API docs</title></head><body>'
         f"<h1>EduConecta — documentação da API</h1><ul>{ligacoes}</ul></body></html>"
@@ -96,6 +122,6 @@ async def docs_servico(servico):
     As páginas dos próprios serviços pedem `/openapi.yaml` na raiz, que atrás
     do prefixo /api deixaria de existir; por isso o gateway serve a sua.
     """
-    if servico not in SERVICOS:
+    if servico not in current_app.config["SERVICOS_ATIVOS"]:
         return erro("not_found", "Serviço desconhecido.", 404)
     return Response(_DOCS_HTML.format(servico=servico, versao=SWAGGER_UI_VERSION), mimetype="text/html")
