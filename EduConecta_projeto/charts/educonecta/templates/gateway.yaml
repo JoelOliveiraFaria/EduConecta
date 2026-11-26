@@ -57,6 +57,10 @@ spec:
             httpGet: { path: {{ .probes.readiness }}, port: {{ .port }} }
             initialDelaySeconds: 5
             periodSeconds: 10
+          # Ver o comentário igual em auth.yaml.
+          lifecycle:
+            preStop:
+              exec: { command: ["sleep", "{{ $.Values.shutdown.preStopSeconds }}"] }
           securityContext:
             allowPrivilegeEscalation: false
 ---

@@ -4,6 +4,8 @@
 e encaminha cada um para o serviço responsável. Não tem lógica de negócio.
 """
 
+import asyncio
+import contextlib
 import logging
 import os
 import re
@@ -88,16 +90,27 @@ _ID_VALIDO = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 @app.before_serving
 async def arrancar_verificacao_de_saude():
+    # Tarefa própria (e não add_background_task): o Quart espera pelas tarefas
+    # de fundo ao encerrar, e este ciclo nunca acaba sozinho — com SIGTERM o
+    # processo acabava morto à força. Assim é cancelada em fechar_ligacoes.
     if app.config["ACTIVE_HEALTH_CHECKS"]:
-        app.add_background_task(
-            app.extensions["monitor_saude"].correr,
-            lambda: obter_cliente(app),
-            app.config["UPSTREAMS"],
+        app.extensions["tarefa_saude"] = asyncio.create_task(
+            app.extensions["monitor_saude"].correr(
+                lambda: obter_cliente(app),
+                app.config["UPSTREAMS"],
+            )
         )
 
 
 @app.after_serving
 async def fechar_ligacoes():
+    """Encerramento limpo (SIGTERM do Kubernetes): pára a verificação de saúde
+    e só depois fecha as ligações HTTP aos serviços."""
+    tarefa = app.extensions.pop("tarefa_saude", None)
+    if tarefa is not None:
+        tarefa.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await tarefa
     await fechar_cliente(app)
 
 

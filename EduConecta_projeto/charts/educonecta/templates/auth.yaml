@@ -61,6 +61,11 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 6
+          # O Kubernetes envia o SIGTERM ao mesmo tempo que tira o pod do Service:
+          # esperar uns segundos evita que cheguem pedidos a um pod já a encerrar.
+          lifecycle:
+            preStop:
+              exec: { command: ["sleep", "{{ $.Values.shutdown.preStopSeconds }}"] }
           securityContext:
             allowPrivilegeEscalation: false
 ---

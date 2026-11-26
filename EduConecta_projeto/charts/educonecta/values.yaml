@@ -6,6 +6,11 @@ image:
   registry: fabioalexandrera
   pullPolicy: Always
 
+shutdown:
+  # Segundos que cada pod continua a responder antes de receber o SIGTERM,
+  # enquanto o Kubernetes o retira do Service (menos de 30 s, o prazo por defeito).
+  preStopSeconds: 5
+
 auth:
   image: educonecta-auth
   tag: "0.1.0"
@@ -31,7 +36,7 @@ auth:
 
 gateway:
   image: educonecta-gateway
-  tag: "0.1.0"
+  tag: "0.2.0"
   replicas: 1            # o limite de pedidos vive em memória: uma réplica
   port: 8080
   service:
