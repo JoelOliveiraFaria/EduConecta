@@ -1,0 +1,13 @@
+# Disco persistente do MongoDB: os dados sobrevivem quando o pod é recriado.
+# No Minikube, a StorageClass "standard" cria o volume automaticamente.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-data
+  namespace: educonecta
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

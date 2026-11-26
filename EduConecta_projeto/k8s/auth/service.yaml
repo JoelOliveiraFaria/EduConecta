@@ -1,0 +1,14 @@
+# Endereço fixo do Auth dentro do cluster: http://auth:8000
+# (é o endereço que o Gateway usa por defeito).
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  namespace: educonecta
+spec:
+  type: ClusterIP
+  selector:
+    app: auth
+  ports:
+    - port: 8000
+      targetPort: 8000

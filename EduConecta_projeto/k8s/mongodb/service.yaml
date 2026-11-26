@@ -1,0 +1,13 @@
+# Endereço interno mongodb:27017 — o mesmo host que o MONGO_URI já usa.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: educonecta
+spec:
+  type: ClusterIP
+  selector:
+    app: mongodb
+  ports:
+    - port: 27017
+      targetPort: 27017

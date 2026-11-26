@@ -1,0 +1,9 @@
+# Configuração não secreta do Auth. Os segredos (MONGO_URI, JWT_SECRET_KEY)
+# vêm do Secret "educonecta-secrets", criado com kubectl e fora do Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  namespace: educonecta
+data:
+  MONGO_AUTH_DATABASE: auth_db

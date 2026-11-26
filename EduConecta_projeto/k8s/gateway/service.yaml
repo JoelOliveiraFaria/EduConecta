@@ -1,0 +1,15 @@
+# NodePort: o Gateway é a única peça acessível de fora do cluster.
+# Abrir com: minikube service gateway -n educonecta
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: educonecta
+spec:
+  type: NodePort
+  selector:
+    app: gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
