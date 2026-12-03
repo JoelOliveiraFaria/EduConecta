@@ -14,6 +14,7 @@ Variáveis de ambiente (todas opcionais):
 
 import argparse
 import getpass
+import http.client
 import json
 import os
 import sys
@@ -43,8 +44,11 @@ def chamar(metodo, url, corpo=None, token=None):
             return erro.code, json.loads(erro.read() or b"{}")
         except ValueError:
             return erro.code, {}
-    except (urllib.error.URLError, TimeoutError):
-        raise ErroCLI(f"Não consegui ligar a {url}. O serviço está a correr (port-forward)?") from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException):
+        # Inclui a ligação que o servidor fecha sem responder, por exemplo um port-forward
+        # preso a um pod que entretanto foi substituído.
+        raise ErroCLI(f"Não consegui falar com {url}. O serviço está a correr? "
+                      "Se usas kubectl port-forward, volta a lançá-lo.") from None
 
 
 def iniciar_sessao(gateway, email, palavra_passe, enviar=chamar):

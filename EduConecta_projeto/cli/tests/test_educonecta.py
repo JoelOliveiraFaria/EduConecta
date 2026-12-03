@@ -115,5 +115,17 @@ def test_sem_ligacao_ao_servico(monkeypatch):
 
     monkeypatch.setattr(educonecta.urllib.request, "urlopen", falhar)
 
-    with pytest.raises(ErroCLI, match="Não consegui ligar"):
+    with pytest.raises(ErroCLI, match="Não consegui falar"):
         educonecta.chamar("GET", "http://localhost:1")
+
+
+def test_ligacao_fechada_pelo_servidor_nao_mostra_traceback(monkeypatch):
+    import http.client
+
+    def fechar(*args, **kwargs):
+        raise http.client.RemoteDisconnected("Remote end closed connection without response")
+
+    monkeypatch.setattr(educonecta.urllib.request, "urlopen", fechar)
+
+    with pytest.raises(ErroCLI, match="port-forward"):
+        educonecta.chamar("POST", "http://localhost:8091/v1/instructions", {"instrucao": "x"})
