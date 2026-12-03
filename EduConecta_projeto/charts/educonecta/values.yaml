@@ -13,7 +13,7 @@ shutdown:
 
 auth:
   image: educonecta-auth
-  tag: "0.2.0"
+  tag: "0.2.1"
   replicas: 2            # ignorado quando o autoscaling está ativo
   port: 8000
   service:
@@ -36,7 +36,7 @@ auth:
 
 gateway:
   image: educonecta-gateway
-  tag: "0.2.0"
+  tag: "0.2.1"
   replicas: 1            # o limite de pedidos vive em memória: uma réplica
   port: 8080
   service:
