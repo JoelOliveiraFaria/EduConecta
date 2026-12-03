@@ -51,6 +51,31 @@ gateway:
     liveness: /health/live
     readiness: /health/ready
 
+orchestrator:
+  # Desligado até a imagem educonecta-orchestrator estar publicada no Docker Hub
+  # (o CD publica-a na próxima tag v*). Ligar com --set orchestrator.enabled=true.
+  enabled: false
+  image: educonecta-orchestrator
+  tag: "0.1.0"
+  port: 8080
+  service:
+    type: NodePort
+    nodePort: 30082
+  llm:
+    provider: gemini        # gemini ou simulado (testes, sem gastar quota)
+    geminiModel: gemini-flash-latest
+  guardrails:               # valores ajustáveis; o namespace é o da release
+    replicasMin: 1
+    replicasMax: 6
+    cpuMaxMilicores: 2000
+    memoriaMaxBytes: "2147483648"   # 2 Gi (entre aspas: o Helm escreve números grandes em notação científica)
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  probes:
+    liveness: /health/live
+    readiness: /health/ready
+
 mongodb:
   # atlas: o Auth usa o MongoDB Atlas (secrets.mongoAtlasUri).
   # local: o chart cria um MongoDB no cluster com os dados num PVC.
@@ -71,3 +96,4 @@ secrets:
   mongoAtlasUri: ""      # obrigatório em mode=atlas
   mongoRootUsername: ""  # obrigatório em mode=local
   mongoRootPassword: ""  # obrigatório em mode=local
+  geminiApiKey: ""       # opcional: sem chave o orquestrador arranca degradado

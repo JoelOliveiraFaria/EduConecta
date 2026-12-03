@@ -1,0 +1,141 @@
+{{- if .Values.orchestrator.enabled }}
+{{- with .Values.orchestrator }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orchestrator-config
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+data:
+  LLM_PROVIDER: {{ .llm.provider | quote }}
+  GEMINI_MODEL: {{ .llm.geminiModel | quote }}
+  AUTH_URL: {{ printf "http://auth:%v" $.Values.auth.port | quote }}
+  # Guardrails: valores ajustáveis (ver backend/services/orchestrator/guardrails.py).
+  GUARDRAILS_NAMESPACE: {{ $.Release.Namespace | quote }}
+  GUARDRAILS_REPLICAS_MIN: {{ .guardrails.replicasMin | quote }}
+  GUARDRAILS_REPLICAS_MAX: {{ .guardrails.replicasMax | quote }}
+  GUARDRAILS_CPU_MAX_MILICORES: {{ .guardrails.cpuMaxMilicores | quote }}
+  GUARDRAILS_MEMORIA_MAX_BYTES: {{ .guardrails.memoriaMaxBytes | quote }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orchestrator
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+---
+# Só os verbos que o orquestrador usa, só neste namespace. Nunca Secrets, RBAC,
+# nós, nem "delete": apagar recursos está fora do que ele pode fazer.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: orchestrator
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "create", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: [""]
+    resources: ["limitranges", "resourcequotas"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: orchestrator
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: orchestrator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: orchestrator
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  labels:
+    app: orchestrator
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  replicas: 1   # os planos à espera de confirmação vivem em memória: uma réplica
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+      annotations:
+        checksum/config: {{ printf "%v|%v|%v|%s" .llm .guardrails $.Values.auth.port ($.Values.secrets.geminiApiKey | default "") | sha256sum }}
+    spec:
+      serviceAccountName: orchestrator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: orchestrator
+          image: {{ include "educonecta.image" (dict "root" $ "svc" .) }}
+          imagePullPolicy: {{ .pullPolicy | default $.Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .port }}
+          envFrom:
+            - configMapRef:
+                name: orchestrator-config
+          env:
+            # Opcional: sem chave o orquestrador arranca degradado, sem afetar o resto.
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: educonecta-secrets, key: GEMINI_API_KEY, optional: true }
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          startupProbe:
+            httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: { path: {{ .probes.readiness }}, port: {{ .port }} }
+            periodSeconds: 10
+            timeoutSeconds: 6
+          lifecycle:
+            preStop:
+              exec: { command: ["sleep", "{{ $.Values.shutdown.preStopSeconds }}"] }
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  labels:
+    {{- include "educonecta.labels" $ | nindent 4 }}
+spec:
+  type: {{ .service.type }}
+  selector:
+    app: orchestrator
+  ports:
+    - port: {{ .port }}
+      targetPort: {{ .port }}
+      {{- if and (eq .service.type "NodePort") .service.nodePort }}
+      nodePort: {{ .service.nodePort }}
+      {{- end }}
+{{- end }}
+{{- end }}

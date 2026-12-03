@@ -20,6 +20,10 @@ jobs:
             pasta: EduConecta_projeto/backend/services/auth
           - servico: gateway
             pasta: EduConecta_projeto/backend/gateway
+          - servico: orchestrator
+            pasta: EduConecta_projeto/backend/services/orchestrator
+          - servico: cli
+            pasta: EduConecta_projeto/cli
     defaults:
       run:
         working-directory: ${{ matrix.pasta }}

@@ -21,9 +21,8 @@ jobs:
             contexto: EduConecta_projeto/backend/services/auth
           - imagem: gateway
             contexto: EduConecta_projeto/backend/gateway
-          # O orquestrador entra aqui quando existir (passo 8):
-          # - imagem: orchestrator
-          #   contexto: EduConecta_projeto/backend/services/orchestrator
+          - imagem: orchestrator
+            contexto: EduConecta_projeto/backend/services/orchestrator
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
