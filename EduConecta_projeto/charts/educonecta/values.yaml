@@ -3,7 +3,7 @@
 
 image:
   # Conta do Docker Hub de onde o cluster descarrega as imagens.
-  registry: fabioalexandrera
+  registry: joelfaria
   pullPolicy: Always
 
 shutdown:
@@ -13,7 +13,7 @@ shutdown:
 
 auth:
   image: educonecta-auth
-  tag: "0.1.0"
+  tag: "0.2.0"
   replicas: 2            # ignorado quando o autoscaling está ativo
   port: 8000
   service:
@@ -26,8 +26,8 @@ auth:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { cpu: 500m, memory: 256Mi }
   probes:
-    liveness: /health
-    readiness: /ready
+    liveness: /health/live
+    readiness: /health/ready
   autoscaling:
     enabled: true
     minReplicas: 2
@@ -48,8 +48,8 @@ gateway:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { cpu: 500m, memory: 256Mi }
   probes:
-    liveness: /health
-    readiness: /health
+    liveness: /health/live
+    readiness: /health/ready
 
 mongodb:
   # atlas: o Auth usa o MongoDB Atlas (secrets.mongoAtlasUri).

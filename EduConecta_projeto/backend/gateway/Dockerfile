@@ -17,4 +17,4 @@ USER appuser
 EXPOSE 8080
 
 # Um só worker: o limite de pedidos e a saúde dos serviços vivem em memória.
-CMD ["hypercorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--access-logfile", "-", "--error-logfile", "-", "app:app"]
+CMD ["hypercorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--error-logfile", "-", "app:app"]

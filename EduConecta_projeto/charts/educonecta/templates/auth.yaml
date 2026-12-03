@@ -52,10 +52,17 @@ spec:
                 secretKeyRef: { name: educonecta-secrets, key: JWT_SECRET_KEY }
           resources:
             {{- toYaml .resources | nindent 12 }}
+          # O arranque pode demorar (o CPU é limitado). A startupProbe dá-lhe até 60 s
+          # antes de o liveness poder reiniciar o pod; o liveness já não precisa de espera.
+          startupProbe:
+            httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 30
           livenessProbe:
             httpGet: { path: {{ .probes.liveness }}, port: {{ .port }} }
-            initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 3
           readinessProbe:
             httpGet: { path: {{ .probes.readiness }}, port: {{ .port }} }
             initialDelaySeconds: 5
