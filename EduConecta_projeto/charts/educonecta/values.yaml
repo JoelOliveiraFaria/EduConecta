@@ -13,7 +13,7 @@ shutdown:
 
 auth:
   image: educonecta-auth
-  tag: "0.3.0"
+  tag: "0.3.1"
   replicas: 2            # ignorado quando o autoscaling está ativo
   port: 8000
   service:
@@ -36,7 +36,7 @@ auth:
 
 gateway:
   image: educonecta-gateway
-  tag: "0.3.0"
+  tag: "0.3.1"
   replicas: 1            # o limite de pedidos vive em memória: uma réplica
   port: 8080
   service:
@@ -55,7 +55,7 @@ orchestrator:
   # Ligado: o CD publica a imagem educonecta-orchestrator em cada tag v*.
   enabled: true
   image: educonecta-orchestrator
-  tag: "0.3.0"
+  tag: "0.3.1"
   port: 8080
   service:
     type: NodePort
