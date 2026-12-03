@@ -13,7 +13,7 @@ shutdown:
 
 auth:
   image: educonecta-auth
-  tag: "0.2.2"
+  tag: "0.3.0"
   replicas: 2            # ignorado quando o autoscaling está ativo
   port: 8000
   service:
@@ -36,7 +36,7 @@ auth:
 
 gateway:
   image: educonecta-gateway
-  tag: "0.2.2"
+  tag: "0.3.0"
   replicas: 1            # o limite de pedidos vive em memória: uma réplica
   port: 8080
   service:
@@ -52,18 +52,17 @@ gateway:
     readiness: /health/ready
 
 orchestrator:
-  # Desligado até a imagem educonecta-orchestrator estar publicada no Docker Hub
-  # (o CD publica-a na próxima tag v*). Ligar com --set orchestrator.enabled=true.
-  enabled: false
+  # Ligado: o CD publica a imagem educonecta-orchestrator em cada tag v*.
+  enabled: true
   image: educonecta-orchestrator
-  tag: "0.1.0"
+  tag: "0.3.0"
   port: 8080
   service:
     type: NodePort
     nodePort: 30082
   llm:
     provider: gemini        # gemini ou simulado (testes, sem gastar quota)
-    geminiModel: gemini-flash-latest
+    geminiModel: gemini-flash-lite-latest
   guardrails:               # valores ajustáveis; o namespace é o da release
     replicasMin: 1
     replicasMax: 6

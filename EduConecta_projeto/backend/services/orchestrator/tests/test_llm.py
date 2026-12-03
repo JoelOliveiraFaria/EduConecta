@@ -132,3 +132,16 @@ def test_gemini_nao_repete_em_erros_permanentes():
         llm.interpretar("qualquer coisa")
 
     assert len(pedidos) == 1
+
+
+def test_prompt_define_o_exemplo_dos_limites_de_cpu_e_proibe_null():
+    from llm import PROMPT_SISTEMA
+
+    assert "definir_limitrange" in PROMPT_SISTEMA and "cpu_limite_padrao" in PROMPT_SISTEMA
+    assert "nunca uses null" in PROMPT_SISTEMA
+
+
+def test_modelo_por_defeito_e_o_lite():
+    from llm import MODELO_PADRAO
+
+    assert MODELO_PADRAO == "gemini-flash-lite-latest"

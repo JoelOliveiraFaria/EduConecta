@@ -39,7 +39,7 @@ Gateway nem corta o Auth da base de dados.
 |---|---|
 | `LLM_PROVIDER` | `gemini` (por defeito) ou `simulado` |
 | `GEMINI_API_KEY` | chave do Gemini, só num Secret. Sem ela o serviço arranca **degradado** (`/health/ready` diz `llm: degraded` e as instruções devolvem 503) |
-| `GEMINI_MODEL` | por defeito `gemini-flash-latest` |
+| `GEMINI_MODEL` | por defeito `gemini-flash-lite-latest` |
 | `AUTH_URL` | onde confirmar o JWT (`http://auth:8000`) |
 | `GUARDRAILS_NAMESPACE`, `_REPLICAS_MIN`, `_REPLICAS_MAX`, `_CPU_MAX_MILICORES`, `_MEMORIA_MAX_BYTES` | limites |
 

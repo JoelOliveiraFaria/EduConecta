@@ -36,7 +36,14 @@ mongodb ("base de dados"), ou null nas ações sobre o namespace inteiro.
 namespace: null, salvo se o utilizador indicar outro.
 esclarecimento: null, salvo em esclarecer.
 
-Não inventes valores que o utilizador não deu: se faltarem, usa esclarecer.
+Regras:
+- Em parametros põe SÓ o que o utilizador indicou (ou o que a regra abaixo manda); nunca uses null
+  nem campos vazios. Quantidades são sempre texto ("500m", "256Mi"), nunca números.
+- «limites estritos de CPU no namespace», sem valores, é definir_limitrange com
+  {"cpu_limite_padrao": "500m", "cpu_pedido_padrao": "100m", "cpu_max": "1"}.
+- «limites» ou «recursos» de um serviço com valores é definir_recursos: põe cpu_limite e
+  memoria_limite (e os pedidos, se o utilizador os der).
+- Não inventes valores que o utilizador não deu, fora das regras acima: se faltarem, usa esclarecer.
 Responde apenas com o JSON.
 """
 
@@ -116,8 +123,9 @@ class LLMSimulado(LLMClient):
         return _intencao("esclarecer", esclarecimento="Não percebi o pedido. Podes reformulá-lo?")
 
 
-# Alias do modelo Flash mais recente: os nomes com versão vão sendo retirados.
-MODELO_PADRAO = "gemini-flash-latest"
+# Alias do modelo Flash-Lite mais recente (os nomes com versão vão sendo retirados). O Lite
+# tem quota gratuita; o Flash normal esgotou-a (429) nos testes.
+MODELO_PADRAO = "gemini-flash-lite-latest"
 # Erros que costumam passar sozinhos (sobrecarga, limite de pedidos).
 ESTADOS_TEMPORARIOS = {429, 500, 502, 503, 504}
 
