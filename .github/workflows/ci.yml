@@ -53,11 +53,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - name: helm lint (Atlas, values.yaml)
+      - name: helm lint (values.yaml)
         run: helm lint $CHART $SEGREDOS
-      - name: helm lint (MongoDB local, values-local.yaml)
-        run: helm lint $CHART -f $CHART/values-local.yaml $SEGREDOS
-      - name: helm template (Atlas)
-        run: helm template educonecta $CHART $SEGREDOS > /dev/null
-      - name: helm template (MongoDB local)
-        run: helm template educonecta $CHART -f $CHART/values-local.yaml $SEGREDOS > /dev/null
+      - name: helm lint (Minikube, Atlas)
+        run: helm lint $CHART -f $CHART/values-minikube.yaml $SEGREDOS
+      - name: helm lint (Minikube, MongoDB local)
+        run: helm lint $CHART -f $CHART/values-minikube.yaml -f $CHART/values-local.yaml $SEGREDOS
+      - name: helm template (Minikube, Atlas)
+        run: helm template educonecta $CHART -f $CHART/values-minikube.yaml $SEGREDOS > /dev/null
+      - name: helm template (Minikube, MongoDB local)
+        run: helm template educonecta $CHART -f $CHART/values-minikube.yaml -f $CHART/values-local.yaml $SEGREDOS > /dev/null

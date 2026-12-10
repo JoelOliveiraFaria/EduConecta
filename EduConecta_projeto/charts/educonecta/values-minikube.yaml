@@ -1,0 +1,26 @@
+# Instalação no Minikube (HC-03), com o MongoDB Atlas PRE por defeito.
+# Só o Gateway fica exposto; Auth e MongoDB ficam em ClusterIP.
+# O orquestrador mantém um NodePort para a CLI o alcançar (alternativa:
+# kubectl port-forward -n educonecta svc/<orquestrador> 8082:8080 e ClusterIP).
+#
+#   helm install educonecta ./charts/educonecta -n educonecta --create-namespace \
+#     -f charts/educonecta/values-minikube.yaml -f charts/educonecta/values-secrets.yaml
+#
+# Sem acesso ao Atlas (rede da universidade), acrescentar também values-local.yaml.
+auth:
+  service:
+    type: ClusterIP
+
+gateway:
+  service:
+    type: NodePort
+    nodePort: 30080
+
+orchestrator:
+  service:
+    type: NodePort
+    nodePort: 30082
+
+mongodb:
+  service:
+    type: ClusterIP
