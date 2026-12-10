@@ -1,6 +1,6 @@
 apiVersion: v2
 name: educonecta
-description: EduConecta (Auth + Gateway) em Kubernetes, com MongoDB Atlas ou MongoDB local com PVC.
+description: EduConecta (Auth, Gateway e Orquestrador IA) em Kubernetes, com MongoDB Atlas ou MongoDB local com PVC.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.3.1
+appVersion: "0.3.1"
